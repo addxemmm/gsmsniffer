@@ -11,7 +11,9 @@ spec.loader.exec_module(release)
 
 class ExportTests(unittest.TestCase):
     def test_allowed_paths(self):
-        for name in ['README.md', 'cmd/server/main.go', 'internal/webui/index.html',
+        for name in ['README.md', 'README.zh-CN.md', 'CONTRIBUTING.zh-CN.md',
+                     'SECURITY.zh-CN.md', 'CHANGELOG.zh-CN.md',
+                     'cmd/server/main.go', 'internal/webui/index.html',
                      'docs/API.md', 'deploy/docker/Dockerfile', '.github/workflows/ci.yml']:
             self.assertTrue(release.allowed(Path(name)), name)
         for name in ['workspace/source.py', 'images/report.svg', '.git/config', '.env',

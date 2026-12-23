@@ -14,8 +14,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {
     'go.mod', 'go.sum', 'VERSION', 'Makefile', '.gitignore', '.dockerignore',
-    '.env.example', '.gitattributes', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md',
-    'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'LICENSE',
+    '.env.example', '.gitattributes', 'README.md', 'README.zh-CN.md',
+    'SECURITY.md', 'SECURITY.zh-CN.md', 'CONTRIBUTING.md', 'CONTRIBUTING.zh-CN.md',
+    'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'CHANGELOG.zh-CN.md', 'LICENSE',
 }
 ROOTS = {'cmd', 'internal', 'webui', 'docs', 'postman', 'deploy', 'scripts', '.github'}
 DENIED = {'workspace', '.git', 'images', 'legacy', 'logs', 'data', 'secrets',
