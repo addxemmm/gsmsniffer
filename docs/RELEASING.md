@@ -1,12 +1,14 @@
-# GitHub / Docker Hub 发布
+# GitHub / Docker Hub publishing
 
-## Current policy / 当前版本策略
+[English](RELEASING.md) | [简体中文](RELEASING.zh-CN.md)
+
+## Current policy
 
 Publish only **`addxemmm/gsmsniffer:2.1`**. The complete image includes gr-gsm/tshark and defaults to demo. Do not publish separate dependency, commit-qualified or `latest` tags. Source revision labels, provenance and the image digest provide traceability without additional tags.
 
-只保留一个2.1镜像标签；demo与显式shielded使用同一镜像。模式、硬件权限与镜像版本是独立配置。端口为前端18083、后端8083，重启策略保持 `no`。
+Keep only the single 2.1 image tag; demo and explicit shielded use the same image. Mode, hardware permissions and image version are independent configuration. Ports are frontend 18083 and backend 8083; the restart policy remains `no`.
 
-## Clean public source / 干净源码
+## Clean public source
 
 The public repository already exists. Use its clean history for normal updates; do not reinitialize it or push the legacy history. For an independent reviewed source export:
 
@@ -16,9 +18,9 @@ python scripts/release_export.py --output release-export
 
 Export is deny-by-default and rejects symlinks, binary captures, secrets/private-address patterns and forbidden paths; it creates a SHA-256 manifest. Manually review every exported file and its license/provenance. Never include old `.git`, workspace, logs, captures, images/PDFs or screenshots. The scanner does not read excluded private legacy files.
 
-导出不是自动许可审查。先确认新增代码权利、NOTICE及外部包义务；未经核实的上游代码不复制、不重新标MIT。日常更新应使用已有的干净公开仓库。
+Export is not an automatic license review. First confirm rights for newly added code, NOTICE and external package obligations; do not copy unverified upstream code or re-label it MIT. Routine updates should use the existing clean public repository.
 
-## CI and publication / 自动化
+## CI and publication
 
 Registry authentication and build/push actions follow the [official Docker workflow](https://docs.docker.com/build/ci/github-actions/push-multi-registries/).
 
@@ -32,9 +34,9 @@ Registry authentication and build/push actions follow the [official Docker workf
 gh workflow run release.yml --ref main -f publish=true
 ```
 
-Triggering the workflow does not itself confirm publication. Verify its successful result, source commit and actual Docker Hub digest. 触发成功不等于镜像发布成功；以实际构建、推送和拉取结果为准。
+Triggering the workflow does not itself confirm publication. Verify its successful result, source commit and actual Docker Hub digest. A successful trigger does not mean the image was published; rely on the actual build, push and pull results.
 
-## Release checklist / 发布清单
+## Release checklist
 
 1. VERSION, changelog, API docs, Postman, image labels and current examples agree on `2.1`.
 2. Review the clean export and public diff; exclude private data and credentials.
@@ -45,10 +47,10 @@ Triggering the workflow does not itself confirm publication. Verify its successf
 7. Only after successful deployment, inventory old tags and remove the explicitly approved obsolete tags. Preserve `2.1`, verify its digest before cleanup and check the final tag list. Delete by tag, not by a shared manifest digest. Keep rollback artifacts locally before cleanup; do not remove other projects' images or data volumes.
 8. Publish sanitized release evidence. Retain the [2.0.0 historical record](releases/2.0.0.md), without presenting old tags or ports as current deployment guidance.
 
-当前发布与服务器验收完成后，再清理历史标签。每次删除都限定本仓库与已核对的旧标签；`2.1`保持不动。历史文档中的旧digest是审计记录，不保证对应远程标签持续可拉取。
+After current publishing and server acceptance are complete, clean up historical tags. Each deletion is limited to this repository and verified old tags; keep `2.1` untouched. Old digests in historical documents are audit records and do not guarantee the corresponding remote tags remain pullable.
 
-## Historical tag cleanup / 历史标签清理
+## Historical tag cleanup
 
 `hub-cleanup.yml` is a separate manual workflow. Supply the verified `expected_digest` for `2.1`; `apply` defaults to `false` for inspection. After server acceptance, explicitly set `apply=true` to remove only the four known obsolete 2.0.0-series tags. The workflow checks the retained digest; it is not a wildcard repository purge. Its Docker Hub credential needs tag-deletion permission.
 
-历史清理与发布分开执行，默认只检查。先核对2.1摘要与服务器验收，再明确启用删除；新版本及其他项目不在删除范围内。
+Historical cleanup runs separately from publishing and only inspects by default. Verify the 2.1 digest and server acceptance first, then explicitly enable deletion; new versions and other projects are outside deletion scope.

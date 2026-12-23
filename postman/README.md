@@ -1,39 +1,37 @@
-# Postman collection / Postman 使用说明 — gsmsniffer 2.1
+# Postman collection — gsmsniffer 2.1
+
+[English](README.md) | [简体中文](README.zh-CN.md)
 
 The collection exercises the API-only backend (`8083`) by default and covers
 read-only probes plus opt-in demo job examples. It never starts RF work by
 itself and contains no token or host secrets.
-集合默认访问独立后端 `8083`，包含只读检查与显式启用的 demo 流程；不会自动启动
-射频任务，也不包含令牌或现场数据。
 
-> **Safety / 安全：** A real `shielded` deployment reacts to job requests with
-> actual laboratory RF operations. Read the collection prescripts before
-> enabling mutations. Use only owned devices in effective shielding.
-> `shielded` 部署中的任务请求会执行真实射频操作；启用写操作前先阅读前置脚本，
-> 仅限自有设备与有效屏蔽环境。
+> **Safety:** A real `shielded` deployment reacts to job requests with actual
+> laboratory RF operations. Read the collection prescripts before enabling
+> mutations. Use only owned devices in effective shielding.
 
-## 1. Import and environment / 导入与变量
+## 1. Import and environment
 
 1. In Postman, **Import** → select
    [`gsmsniffer.postman_collection.json`](gsmsniffer.postman_collection.json).
 2. Select the imported collection and inspect its **Variables** tab (the
    collection has no separate environment file):
 
-| Variable / 变量 | Default / 默认 | Purpose / 用途 |
+| Variable | Default | Purpose |
 |---|---|---|
-| `baseUrl` | `http://127.0.0.1:8083` | API-only backend origin, **without** `/api/v1` or trailing slash. Use the server's `HOST`/port as needed / 后端 origin，不含路径 |
-| `token` | empty | Leave empty in anonymous mode; otherwise the exact server bearer token / 仅鉴权时填写 |
-| `allowMutations` | `false` | Safety gate: mutating examples are skipped unless literally `true` / 写操作开关 |
-| `serviceMode` | empty | Filled automatically by the status request; mutations require `demo` / 由状态请求写入 |
-| `jobId` | empty | Filled by the create-scan request; used by inspect/cancel / 任务 ID |
-| `scanJobId`, `scanFrequency`, `scanBand` | empty | Filled by **Selectable scanned frequencies** from the first selectable row / 可选频点变量 |
+| `baseUrl` | `http://127.0.0.1:8083` | API-only backend origin, **without** `/api/v1` or trailing slash. Use the server's `HOST`/port as needed |
+| `token` | empty | Leave empty in anonymous mode; otherwise the exact server bearer token |
+| `allowMutations` | `false` | Safety gate: mutating examples are skipped unless literally `true` |
+| `serviceMode` | empty | Filled automatically by the status request; mutations require `demo` |
+| `jobId` | empty | Filled by the create-scan request; used by inspect/cancel |
+| `scanJobId`, `scanFrequency`, `scanBand` | empty | Filled by **Selectable scanned frequencies** from the first selectable row |
 
 Real values stay in your local Postman workspace; never export/share them or
 commit them to Git. `baseUrl` uses the API-only backend, but the console origin
 `http://HOST:18083` also serves the same-origin `/api/v1` API with identical
-auth. 真实令牌只保留本地，不提交或共享。
+auth.
 
-## 2. Authentication behavior / 鉴权行为
+## 2. Authentication behavior
 
 - Collection-level auth is **Bearer `{{token}}`**. `Authentication mode
   (public)`, `Health (public)` and `Check configured authentication mode`
@@ -49,38 +47,38 @@ auth. 真实令牌只保留本地，不提交或共享。
   required, `200` when anonymous). Run it first if a request unexpectedly
   returns `401`.
 - `OpenAPI schema` requires the token when authentication is configured (only
-  `/healthz`, `/readyz` and `/api/v1/auth` are public). 除健康与鉴权模式外，其余
-  接口在启用鉴权时均需令牌。
+  `/healthz`, `/readyz` and `/api/v1/auth` are public). Except for health and
+  auth mode, all other endpoints require a token when authentication is enabled.
 
-## 3. Requests and folders / 请求清单
+## 3. Requests and folders
 
 The collection is organized by named requests/folders:
 
-| Folder / Request | Method & path | Notes / 说明 |
+| Folder / Request | Method & path | Notes |
 |---|---|---|
-| Authentication mode (public) | `GET /api/v1/auth` | Stores `authRequired`; always public / 公开鉴权模式 |
-| Service status | `GET /api/v1/status` | Mode, version, uptime, active job. Test sets `serviceMode` from `data.mode` / 状态与模式 |
-| Capabilities | `GET /api/v1/capabilities` | Runtime limits, bands, kinds, binaries, `rf_validated:false` / 能力 |
-| Jobs (read only) | `GET /api/v1/jobs` | Latest 100 jobs / 任务历史 |
-| Selectable scanned frequencies | `GET /api/v1/frequencies` | Test sets `scanJobId`/`scanBand`/`scanFrequency` from the first `selectable:true` row (or empties them) / 保存可选频点 |
-| Frequency observations | `GET /api/v1/observations?kind=frequencies&limit=100&offset=0` | Redacted frequency history / 频点观察 |
-| IMSI observations (redacted) | `GET /api/v1/observations?kind=imsi&limit=100&offset=0` | Masked identities only / 脱敏身份 |
-| SMS observations (redacted) | `GET /api/v1/observations?kind=sms&limit=100&offset=0` | Event-only observations / 短信事件 |
-| Health (public) | `GET /healthz` | Unauthenticated liveness / 公开健康 |
-| Check configured authentication mode | `GET /api/v1/status` with `noauth` | Asserts expected 401/200 / 核对鉴权 |
-| OpenAPI schema | `GET /api/v1/openapi.json` | OpenAPI 3.0 schema / 机器契约 |
-| Create demo scan (opt-in) | `POST /api/v1/jobs` | Body: scan `GSM900`, 5 s, `shielded_ack:true`; stores `jobId` / 创建扫描 |
-| Inspect demo job (opt-in) | `GET /api/v1/jobs/{{jobId}}` | Poll state / 轮询任务 |
-| Cancel demo job (opt-in) | `DELETE /api/v1/jobs/{{jobId}}` | Request cancellation / 取消任务 |
-| Clear demo observations (opt-in) | `DELETE /api/v1/observations` | Clears all observations; irreversible / 清空观察 |
-| Capture IMSI from selected demo frequency (opt-in) | `POST /api/v1/jobs` | Uses `scanJobId`/`scanBand`/`scanFrequency`, mode `imsi`, 5 s / 采集 IMSI |
-| Capture SMS from selected demo frequency (opt-in) | `POST /api/v1/jobs` | Same with mode `sms` / 采集 SMS |
+| Authentication mode (public) | `GET /api/v1/auth` | Stores `authRequired`; always public |
+| Service status | `GET /api/v1/status` | Mode, version, uptime, active job. Test sets `serviceMode` from `data.mode` |
+| Capabilities | `GET /api/v1/capabilities` | Runtime limits, bands, kinds, binaries, `rf_validated:false` |
+| Jobs (read only) | `GET /api/v1/jobs` | Latest 100 jobs |
+| Selectable scanned frequencies | `GET /api/v1/frequencies` | Test sets `scanJobId`/`scanBand`/`scanFrequency` from the first `selectable:true` row (or empties them) |
+| Frequency observations | `GET /api/v1/observations?kind=frequencies&limit=100&offset=0` | Redacted frequency history |
+| IMSI observations (redacted) | `GET /api/v1/observations?kind=imsi&limit=100&offset=0` | Masked identities only |
+| SMS observations (redacted) | `GET /api/v1/observations?kind=sms&limit=100&offset=0` | Event-only observations |
+| Health (public) | `GET /healthz` | Unauthenticated liveness |
+| Check configured authentication mode | `GET /api/v1/status` with `noauth` | Asserts expected 401/200 |
+| OpenAPI schema | `GET /api/v1/openapi.json` | OpenAPI 3.0 schema |
+| Create demo scan (opt-in) | `POST /api/v1/jobs` | Body: scan `GSM900`, 5 s, `shielded_ack:true`; stores `jobId` |
+| Inspect demo job (opt-in) | `GET /api/v1/jobs/{{jobId}}` | Poll state |
+| Cancel demo job (opt-in) | `DELETE /api/v1/jobs/{{jobId}}` | Request cancellation |
+| Clear demo observations (opt-in) | `DELETE /api/v1/observations` | Clears all observations; irreversible |
+| Capture IMSI from selected demo frequency (opt-in) | `POST /api/v1/jobs` | Uses `scanJobId`/`scanBand`/`scanFrequency`, mode `imsi`, 5 s |
+| Capture SMS from selected demo frequency (opt-in) | `POST /api/v1/jobs` | Same with mode `sms` |
 
 All assertions check HTTP 2xx, envelope keys (`code`, `message`, `data`,
 `request_id`) and a non-empty `request_id`; job creation also asserts `202` and
-stores `jobId`. 所有响应断言检查状态码、包络与请求 ID。
+stores `jobId`.
 
-## 4. Safety gates for mutating examples / 写操作保护
+## 4. Safety gates for mutating examples
 
 Every request in the opt-in group has a pre-request script that skips itself
 unless **all** conditions hold:
@@ -93,9 +91,8 @@ unless **all** conditions hold:
 If skipped, Postman shows the request as skipped in the runner/console. This
 guard is a convenience, not a security control — a `shielded` deployment with
 manual `Send` will still accept a valid request from an authorized client.
-这些开关只保护示例运行；`shielded` 部署中的手动发送仍会真实执行任务。
 
-Recommended demo sequence / 推荐 demo 顺序：
+Recommended demo sequence:
 
 1. `Authentication mode (public)` → `Service status` (confirm `mode=demo`).
 2. Read-only requests as needed (`Capabilities`, `Jobs`, observations).
@@ -108,14 +105,14 @@ Recommended demo sequence / 推荐 demo 顺序：
    (opt-in)` only when deletion is intended.
 
 Do not enable mutations with `allowMutations=true` automatically against real
-hardware; a real `shielded` job performs RF reception. 不要对真实硬件自动全量运行。
+hardware; a real `shielded` job performs RF reception.
 
-## 5. Interpreting responses / 结果解读
+## 5. Interpreting responses
 
 - Success is determined by HTTP status (`200`, `202`) and `code:"ok"`; error
   envelopes carry a meaningful `code` such as `invalid_request`, `busy`,
   `unauthorized`, `not_found`. Read `message` and `request_id` when reporting
-  issues. 以 HTTP 状态与 `code` 判断，报告问题时保留请求 ID。
+  issues.
 - `409 busy` means another job is active; wait or cancel it first.
 - Capture requires a finished/cancelled scan's selectable row; if the catalog
   has no selectable row, run a scan, wait for completion, refresh **Selectable
@@ -130,7 +127,7 @@ hardware; a real `shielded` job performs RF reception. 不要对真实硬件自�
 - Never run the collection against a production/public-network environment;
   this is a shielded laboratory tool.
 
-## 6. Related references / 相关参考
+## 6. Related references
 
 - [API contract](../docs/API.md) and [OpenAPI](../docs/api/openapi.json)
 - [Usage manual](../docs/USAGE.md)

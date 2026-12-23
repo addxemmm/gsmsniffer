@@ -1,5 +1,7 @@
 # Changelog
 
+[English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
+
 - 2.1 workflow correction: scan frequencies first, select a detected channel, then explicitly scan IMSI/SMS. Unified workspace with live frequency/result tables, source validation, selection invalidation and task stop.
 
 ## 2.1 — 2026-09-09
@@ -14,20 +16,20 @@
 
 ## 2.0.0 — 2026-09-09
 
-### Breaking / 破坏性变更
+### Breaking changes
 - Replace the management backend with Go and an embedded bilingual console.
 - Permanently mask identities and retain SMS events only, without plaintext bodies; legacy raw IMSI/SMS display/export is not retained.
 - Introduce authenticated `/api/v1`, standard response envelopes and OpenAPI.
 - Default to synthetic demo mode; RF operation is explicit and requires owned test devices in shielded facilities.
 - Exclude legacy logs, captures, images/PDFs and Git history from the public release.
 
-### Added / 新增
+### Added
 - Bounded job lifecycle, cancellation and redacted observations.
 - Hardened Docker defaults and a separate optional RF dependency target.
 - CI validation, deliberate Docker Hub publishing, allowlisted export and release scanning.
 - API, Postman, deployment, architecture, migration, security and testing documentation.
 
-### Validation / 验证
+### Validation
 - Record actual software/container results in release notes.
 - Shielded RF hardware acceptance remains a separate requirement; this changelog does not claim it has passed.
 - This entry describes source changes, not confirmation of public repository/image publication.
@@ -36,4 +38,4 @@
 - Align the real-device image with the reference LTE/GSM stack: Ubuntu 22.04, UHD 4.1 and pinned GNU Radio 3.10 gr-gsm source.
 - Add deployment-only device arguments, receive gain and integer PPM settings shared by scan and capture; invalid settings fail startup.
 - Add explicit BlackSDR USB-bus and read-only firmware mounts with separate hardware data, preserving ports, optional auth and restart `no`.
-- 真实运行模式不生成演示数据；设备发现、接收扫频与 IMSI/SMS 接收分别验收，不将管理健康检查当作射频成功。
+- Real operation mode does not generate demo data; device discovery, receive frequency scanning and IMSI/SMS reception are accepted separately, and management health checks are not treated as RF success.

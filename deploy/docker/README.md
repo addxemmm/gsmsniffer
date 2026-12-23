@@ -1,28 +1,28 @@
-# Docker deployment files / Docker 部署文件 — gsmsniffer 2.1
+# Docker deployment files — gsmsniffer 2.1
+
+[English](README.md) | [简体中文](README.zh-CN.md)
 
 This directory contains the single-image build and the explicit deployment
 overlays. Procedures and security rules are in [../../docs/DEPLOY.md](../../docs/DEPLOY.md)
 and [../../SECURITY.md](../../SECURITY.md); variable details are in
 [../../docs/CONFIGURATION.md](../../docs/CONFIGURATION.md).
-本目录包含唯一镜像构建与显式部署覆盖文件；操作步骤见部署指南，变量见配置参考。
 
-## Files / 文件
+## Files
 
-| File | Purpose / 用途 |
+| File | Purpose |
 |---|---|
-| `Dockerfile` | Multi-stage build: Go 1.26 binary → Ubuntu 22.04 radio dependencies (gr-gsm built from pinned Debian source, GNU Radio, UHD, tshark) → non-root runtime image / 多阶段完整镜像 |
-| `compose.yml` | Base service `gsmsniffer`: demo default, both listeners published to host loopback, `app_data` volume, read-only root, `cap_drop: ALL`, `no-new-privileges`, `restart: "no"`, builds `target: runtime` / 基础部署 |
-| `compose.auth.yml` | Optional file-secret bearer auth: mounts `GSMSNIFFER_TOKEN_PATH` at `/run/secrets/api_token` and sets `GSMSNIFFER_TOKEN_FILE` / 可选文件令牌 |
-| `compose.shielded.yml` | Explicit rootful Linux template: `user 0:0`, `NET_RAW`, USB device cgroup rule and `/dev/bus/usb` mount, separate `shielded_data` volume, `GSMSNIFFER_MODE=shielded` / 显式屏蔽模板 |
-| `compose.blacksdr.yml` | Reviewed BlackSDR/B210 integration: `GSMSNIFFER_MODE=shielded`, explicit `GSMSNIFFER_DEVICE_ARGS`, selected USB bus bind, read-only validated UHD firmware bind into `/opt/uhd-images`, `NET_RAW`, separate `shielded_data` volume, keeps UID 10001 / BlackSDR 实机集成 |
-| `compose.api.yml` | Empty compatibility overlay; base already enables the API-only `8083` listener / 兼容空覆盖 |
+| `Dockerfile` | Multi-stage build: Go 1.26 binary → Ubuntu 22.04 radio dependencies (gr-gsm built from pinned Debian source, GNU Radio, UHD, tshark) → non-root runtime image |
+| `compose.yml` | Base service `gsmsniffer`: demo default, both listeners published to host loopback, `app_data` volume, read-only root, `cap_drop: ALL`, `no-new-privileges`, `restart: "no"`, builds `target: runtime` |
+| `compose.auth.yml` | Optional file-secret bearer auth: mounts `GSMSNIFFER_TOKEN_PATH` at `/run/secrets/api_token` and sets `GSMSNIFFER_TOKEN_FILE` |
+| `compose.shielded.yml` | Explicit rootful Linux template: `user 0:0`, `NET_RAW`, USB device cgroup rule and `/dev/bus/usb` mount, separate `shielded_data` volume, `GSMSNIFFER_MODE=shielded` |
+| `compose.blacksdr.yml` | Reviewed BlackSDR/B210 integration: `GSMSNIFFER_MODE=shielded`, explicit `GSMSNIFFER_DEVICE_ARGS`, selected USB bus bind, read-only validated UHD firmware bind into `/opt/uhd-images`, `NET_RAW`, separate `shielded_data` volume, keeps UID 10001 |
+| `compose.api.yml` | Empty compatibility overlay; base already enables the API-only `8083` listener |
 
 Never combine `compose.shielded.yml` and `compose.blacksdr.yml`. Never mount all
 of `/dev`, use host networking or enable `privileged`. `compose.yml` never
 creates or starts a job; deploying an overlay only changes mode/permissions.
-两个实机覆盖文件不可叠加；禁止整树挂载 `/dev`、host 网络或 privileged。
 
-## Image stages / 镜像阶段
+## Image stages
 
 1. `build`: `golang:1.26-bookworm`, `CGO_ENABLED=0`, version/revision ldflags,
    verifies `VERSION` matches the build argument.
@@ -41,34 +41,33 @@ creates or starts a job; deploying an overlay only changes mode/permissions.
 OCI labels and release evidence. Published image:
 `addxemmm/gsmsniffer:2.1`.
 
-## Common commands / 常用命令
+## Common commands
 
-Run on the Linux server from the repository root. 在仓库根目录、服务器上执行。
+Run on the Linux server from the repository root.
 
 ```bash
-# Default demo, loopback ports / 默认 demo，仅回环
+# Default demo, loopback ports
 docker compose -f deploy/docker/compose.yml up -d --build
 curl --fail http://127.0.0.1:18083/healthz
 curl --fail http://127.0.0.1:8083/healthz
 
-# Optional token-file auth / 可选文件令牌
+# Optional token-file auth
 export GSMSNIFFER_TOKEN_PATH=/absolute/path/to/secrets/api_token
 docker compose -f deploy/docker/compose.yml -f deploy/docker/compose.auth.yml up -d --build
 
-# Prebuilt image, no build / 预构建镜像不重新构建
+# Prebuilt image, no build
 GSMSNIFFER_IMAGE=addxemmm/gsmsniffer:2.1 \
   docker compose -f deploy/docker/compose.yml up -d --no-build
 
-# Stop and keep data / 停止并保留数据卷
+# Stop and keep data
 docker compose -f deploy/docker/compose.yml down
 ```
 
 For `shielded` / BlackSDR deployment, required paths and environment variables,
 review [DEPLOY.md](../../docs/DEPLOY.md) first. The firmware directory is never
 bundled by this project; mount validated vendor files read-only and private.
-实机部署前先阅读部署指南；固件由使用方私下挂载，不随仓库分发。
 
-## Data and environment / 数据与环境
+## Data and environment
 
 - Default volume `app_data` and hardware volume `shielded_data` mount at
   `/var/lib/gsmsniffer`; state is `state.json` (atomic, bounded). Keep them

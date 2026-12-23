@@ -1,21 +1,23 @@
-# Web 控制台 / Web console
+# Web console
 
-## Scan-first workflow / 先扫频点再扫描 IMSI、SMS
+[English](WEB_UI.md) | [简体中文](WEB_UI.zh-CN.md)
 
-1. 打开默认的“扫描工作台”，选择 GSM900 或 DCS1800，确认屏蔽条件后开始频点扫描。
-2. 扫描结果实时显示在同一页，可按扫描批次筛选。扫描完成或点击“停止任务”后，频点行的 IMSI / SMS 按钮才可选择。
-3. 点击频点行的 IMSI 或 SMS，自动带入频段、频率和来源扫描任务；这些参数不再手动填写。
-4. 设置时长，重新确认屏蔽条件，显式开始采集。所选频点的结果和停止按钮仍在工作台内；可在“观测数据”查看完整历史。
-5. 一次只运行一个任务。完成/停止 IMSI 后，可从同一频点选择 SMS，反之亦然；不自动启动下一任务。
+## Scan-first workflow
+
+1. Open the default **Scan workspace**, select GSM900 or DCS1800, confirm shielding conditions, and start a frequency scan.
+2. Scan results are displayed live on the same page and can be filtered by scan batch. Only after the scan finishes or **Stop task** is clicked do the IMSI / SMS buttons on frequency rows become selectable.
+3. Click IMSI or SMS on a frequency row; the band, frequency and source scan job are filled in automatically and are no longer entered manually.
+4. Set the duration, reconfirm shielding conditions, and explicitly start capture. The selected frequency's results and stop button remain in the workspace; view full history in **Observations**.
+5. Only one job runs at a time. After completing/stopping IMSI, you can select SMS from the same frequency, and vice versa; the next job never starts automatically.
 
 No frequencies means no capture. Scan first, then choose a selectable result. The backend verifies `scan_job_id`, band, frequency and the current runtime source; a forged/manual, cleared, failed-scan or unavailable historical selection is rejected. Running scan results are visible but not selectable until finished or cancelled. Unlinked legacy observations remain readable but require a new scan before reuse. The catalog is deduplicated per scan/channel and bounded by retained observations.
 
-无频点时不允许进入采集；清空观测会使已选频点失效。旧版本没有扫描来源关联的频点需重新扫描。DEMO 始终是合成数据，不代表真实接收；IMSI 保持脱敏，SMS 仅保留事件、不保存正文。硬件模式与屏蔽条件不会因为点击频点而自动改变。
+Without frequencies capture is not allowed; clearing observations invalidates selected frequencies. Frequencies from older versions without a scan source association need to be rescanned. DEMO is always synthetic data and does not represent real reception; IMSI remains redacted, and SMS retains only events without bodies. Hardware mode and shielding conditions do not change automatically by clicking a frequency.
 
 
 The embedded console is served at `/` on port 18083. The independent API-only backend defaults to port 8083 and does not serve the console (`/` returns 404). It shares its origin with `/api/v1`, avoiding a separate web-server or cross-origin token configuration. Select Chinese or English and inspect status and capabilities first. The console queries public `/api/v1/auth`: no configured token means automatic connection without a login form; configured authentication requires a bearer token.
 
-控制台默认18083，使用同源 `/api/v1` 接口；独立后端默认8083且只提供API，两个监听器默认启用。先确认服务模式、依赖状态及是否启用鉴权，再操作任务。未配置 Token 时免登录自动连接；任一可访问管理端口的人均可操作任务和数据。初次验收只运行 demo；演示频点和脱敏身份不是真实测量。
+The console defaults to 18083 and uses the same-origin `/api/v1` API; the standalone backend defaults to 8083 and provides API only; both listeners are enabled by default. First confirm the service mode, dependency status and whether authentication is enabled before operating jobs. When no token is configured, the console connects automatically without login; anyone who can access a management port can manage jobs and data. Initial acceptance runs demo only; demo frequencies and redacted identities are not real measurements.
 
 Recommended operator sequence:
 
@@ -26,14 +28,14 @@ Recommended operator sequence:
 5. Inspect redacted observations, then clear them when no longer needed. Avoid sharing screenshots containing tokens or unredacted data.
 6. When using authentication, end the session and remove token access from a shared browser. In anonymous mode, disconnecting the page does not revoke API access. Do not paste tokens into issue reports.
 
-若界面报错，先检查 HTTP 状态和 request_id、Token 文件、容器日志、`/healthz`，再检查能力接口。独立API监听器默认8083且已启用；界面仍走18083同源API，不依赖浏览器跨域访问8083。
+If the UI reports an error, first check the HTTP status and request_id, the token file, container logs and `/healthz`, then check the capabilities endpoint. The standalone API listener defaults to 8083 and is enabled; the UI still uses the 18083 same-origin API and does not depend on browser cross-origin access to 8083.
 
-## 局域网访问 / LAN access
+## LAN access
 
-仅在受信任局域网，可按 [部署指南](DEPLOY.md) 将前后端宿主绑定地址显式设为 `0.0.0.0`，然后访问 `http://HOST:18083`，其中 `HOST` 必须替换为服务器的 RFC1918 私有 IPv4 地址；不要求域名或证书。Token 仅保留在当前页面内存中，不写入浏览器持久存储。
+Only on a trusted LAN, you may follow the [Deployment guide](DEPLOY.md) to explicitly set both frontend and backend host binding addresses to `0.0.0.0`, then visit `http://HOST:18083`, where `HOST` must be replaced with the server's RFC1918 private IPv4 address; no domain or certificate is required. The token is kept only in current page memory and is not written to browser persistent storage.
 
 The console allows HTTP token submission on loopback and literal RFC1918 private IPv4 addresses, and allows HTTPS. Public HTTP addresses and ordinary hostnames are rejected for token submission; a hostname resolving to a private address is not automatically treated as private. Use the server's private IPv4 address for LAN HTTP, or use HTTPS/an SSH tunnel for other access patterns.
 
-**HTTP 会明文传输 Token 和数据，只适合可信局域网。** 限制端口来源并禁止公网端口转发；浏览器的地址检查不构成网络隔离。扩大监听范围不改变服务端可选鉴权配置，也不会启动 RF 任务；未配置 Token 时两端口均允许匿名管理。HTTP transmits tokens and data without encryption; restrict access to trusted clients. Browser checks do not replace firewall controls or authenticate the network.
+**HTTP transmits tokens and data in plaintext; use it only on a trusted LAN.** Restrict port sources and forbid Internet port forwarding; browser address checks are not network isolation. Expanding the listening scope does not change the server's optional authentication configuration and does not start RF jobs; when no token is configured, both ports allow anonymous management. HTTP transmits tokens and data without encryption; restrict access to trusted clients. Browser checks do not replace firewall controls or authenticate the network.
 
 A responsive layout and bilingual labels are UI features, not a certification of accessibility or RF operation; record browser and viewport in manual acceptance reports.

@@ -1,4 +1,6 @@
-# Contributing / 贡献指南
+# Contributing
+
+[English](CONTRIBUTING.md) | [简体中文](CONTRIBUTING.zh-CN.md)
 
 Use synthetic fixtures only. Keep every RF experiment within owned test SIM/device scope and a shielded room/enclosure. Never commit credentials, raw captures, identity records or message content.
 
@@ -9,4 +11,4 @@ Use synthetic fixtures only. Keep every RF experiment within owned test SIM/devi
 5. Run `python scripts/release_export.py --output release-export` and review the resulting manifest before publication.
 6. Describe what was actually tested, separately from tests needing RF hardware.
 
-新增依赖先记录来源和许可，不复制未核实许可的旧workspace代码。版本与CHANGELOG同步；破坏性变更须写入迁移文档。PR中不放私有服务器地址和真实账号资料。
+Record the provenance and license of new dependencies first; do not copy old workspace code with unverified licensing. Keep the version and CHANGELOG in sync; breaking changes must be documented in the migration guide. Do not include private server addresses or real account details in pull requests.

@@ -1,10 +1,12 @@
 # REST API v1
 
+[English](API.md) | [简体中文](API.zh-CN.md)
+
 Direct backend base URL: `http://127.0.0.1:8083/api/v1`. The frontend retains the same-origin API at `http://127.0.0.1:18083/api/v1`; it does not make cross-origin browser requests to port 8083. Both listeners are enabled by default. The backend is API-only: `/` returns 404, not the Web console. When a token is configured, management API routes (including OpenAPI) require `Authorization: Bearer TOKEN`. Without configured credentials, they allow anonymous access. `GET /api/v1/auth` is always public and returns `data.required` (boolean), not the token. Health routes `/healthz` and `/readyz` are unauthenticated and expose only liveness/readiness.
 
-For explicitly enabled trusted-LAN deployment, replace the host with `HOST` (the server's RFC1918 private IPv4 address): `http://HOST:8083/api/v1`. HTTP sends tokens and data without encryption; restrict access to trusted clients and do not forward ports to the Internet. See [Deployment](DEPLOY.md) for both bind variables. 前端仍使用 `http://HOST:18083` 同源 API，无需跨域配置。
+For explicitly enabled trusted-LAN deployment, replace the host with `HOST` (the server's RFC1918 private IPv4 address): `http://HOST:8083/api/v1`. HTTP sends tokens and data without encryption; restrict access to trusted clients and do not forward ports to the Internet. See [Deployment](DEPLOY.md) for both bind variables. The frontend still uses the `http://HOST:18083` same-origin API and requires no cross-origin configuration.
 
-鉴权由服务端配置决定：未配置 Token 则匿名访问；配置有效 Token 后管理 API 均须 Bearer 鉴权，公开 `/auth` 除外。匿名客户端同样可以创建/取消任务及读取/删除结果，仅用于可信局域网。Token 不应放入 URL、日志或截图。后端监听器默认 `GSMSNIFFER_API_ADDR=:8083`，只提供API；前端默认 `GSMSNIFFER_ADDR=:18083` 并保留同源API，避免跨域。两个监听器均默认启用，共用鉴权模式及已配置的 Token。
+Authentication is determined by server configuration: with no token configured, access is anonymous; when a valid token is configured, management APIs require Bearer authentication except the public `/auth`. Anonymous clients can likewise create/cancel jobs and read/delete results; use only on a trusted LAN. Tokens must not be placed in URLs, logs or screenshots. The backend listener defaults to `GSMSNIFFER_API_ADDR=:8083` and provides API only; the frontend defaults to `GSMSNIFFER_ADDR=:18083` and retains the same-origin API, avoiding cross-origin access. Both listeners are enabled by default and share the authentication mode and configured token.
 
 Standard JSON envelope (OpenAPI alone returns its native schema representation):
 
@@ -12,24 +14,24 @@ Standard JSON envelope (OpenAPI alone returns its native schema representation):
 {"code":"ok","message":"ok","data":{},"request_id":"request identifier"}
 ```
 
-Use HTTP status as the primary success/error signal. Clients should preserve `request_id` when reporting problems; do not depend on human-readable message wording. 以 HTTP 状态判断结果，错误报告保留 request_id。
+Use HTTP status as the primary success/error signal. Clients should preserve `request_id` when reporting problems; do not depend on human-readable message wording. Determine results by HTTP status; keep request_id when reporting errors.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/auth` | Public authentication mode: `data.required` / 是否要求登录 |
-| GET | `/status` | Service mode/status / 服务状态 |
-| GET | `/capabilities` | Available adapters/dependencies / 能力 |
-| GET | `/jobs` | List jobs / 任务列表 |
-| POST | `/jobs` | Create bounded job / 创建任务 |
-| GET | `/jobs/{id}` | Job detail / 任务详情 |
-| DELETE | `/jobs/{id}` | Cancel/stop job / 取消任务 |
-| GET | `/observations?kind=frequencies&limit=100&offset=0` | Paginated observations / 分页结果 |
-| DELETE | `/observations` | Clear observations / 清空结果 |
-| GET | `/openapi.json` | Machine-readable schema / OpenAPI |
+| GET | `/auth` | Public authentication mode: `data.required` |
+| GET | `/status` | Service mode/status |
+| GET | `/capabilities` | Available adapters/dependencies |
+| GET | `/jobs` | List jobs |
+| POST | `/jobs` | Create bounded job |
+| GET | `/jobs/{id}` | Job detail |
+| DELETE | `/jobs/{id}` | Cancel/stop job |
+| GET | `/observations?kind=frequencies&limit=100&offset=0` | Paginated observations |
+| DELETE | `/observations` | Clear observations |
+| GET | `/openapi.json` | Machine-readable schema |
 
-Identities are permanently masked; SMS observations are redacted events, not plaintext message bodies. There is no unmask/export-raw API. 身份永久脱敏，短信只记录事件、不保留明文内容；这是相对旧工具的破坏性变更。
+Identities are permanently masked; SMS observations are redacted events, not plaintext message bodies. There is no unmask/export-raw API. Identities are permanently masked; SMS records events only and no plaintext content is retained; this is a breaking change relative to the legacy tool.
 
-Each observation carries `source=demo|shielded|unknown`; distinguish per-record provenance when state survives a mode change. Do not treat old demo observations as hardware results. 每条记录来源独立于当前服务模式，unknown不可当作已确认RF数据。
+Each observation carries `source=demo|shielded|unknown`; distinguish per-record provenance when state survives a mode change. Do not treat old demo observations as hardware results. Each record's source is independent of the current service mode; `unknown` must not be treated as confirmed RF data.
 
 Observation `kind`: `frequencies`, `imsi`, `sms`. Job `kind`: `scan`, `capture`. Band: `GSM900`, `DCS1800`. Capture mode: `imsi`, `sms`. Duration is positive and capped by `GSMSNIFFER_MAX_DURATION_SECONDS` (default 300). A scan accepts band only: omit frequency_mhz and mode. A new capture requires mode plus scan_job_id, band and frequency_mhz from a selectable GET /api/v1/frequencies row. The referenced scan must have finished or been cancelled, and its retained observation must match the current runtime mode. Manual frequencies without a matching scan are rejected. Pagination limit is 1–500 and offset is nonnegative. Job states are running, finished, cancelled and failed. Read the OpenAPI schema for exact field requirements and response shapes.
 
@@ -42,13 +44,13 @@ curl --fail-with-body http://127.0.0.1:8083/api/v1/jobs \
   -d '{"kind":"scan","band":"GSM900","duration_seconds":60,"shielded_ack":true}'
 ```
 
-The acknowledgment is an explicit operator assertion; it is not a measurement of shielding. The same request sent to a shielded service may request a real laboratory operation. Do not run it before completing the deployment checklist. 勾选确认不代表物理屏蔽已验证。
+The acknowledgment is an explicit operator assertion; it is not a measurement of shielding. The same request sent to a shielded service may request a real laboratory operation. Do not run it before completing the deployment checklist. Checking the acknowledgment does not mean physical shielding has been verified.
 
-## Errors and client behavior / 错误处理
+## Errors and client behavior
 
 Expect 401 for missing/invalid authentication only when authentication is enabled. Expect other 4xx for malformed JSON, invalid fields, missing job or conflicting state. Dependency failures should be treated as actionable errors, not empty successful captures. Handle non-JSON proxy errors, bounded request timeouts and retries carefully; do not blindly retry POST jobs because duplicate operations may result. Always query state before retrying.
 
-Import `postman/gsmsniffer.postman_collection.json`; configure `baseUrl` (default `http://127.0.0.1:8083`, without `/api/v1`) and optional `token` locally (leave it empty for anonymous mode). Postman默认直连后端8083，baseUrl不附加路径前缀。 Collection defaults to read-only probes; authentication assertions must follow the server-reported mode. Mutating demo examples are skipped unless allowMutations=true and the prior status request confirms demo mode. No real token is exported.
+Import `postman/gsmsniffer.postman_collection.json`; configure `baseUrl` (default `http://127.0.0.1:8083`, without `/api/v1`) and optional `token` locally (leave it empty for anonymous mode). Postman defaults to a direct connection to backend 8083; `baseUrl` does not append a path prefix. Collection defaults to read-only probes; authentication assertions must follow the server-reported mode. Mutating demo examples are skipped unless allowMutations=true and the prior status request confirms demo mode. No real token is exported.
 
 ## Frequency selection contract
 
